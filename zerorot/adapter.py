@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
 from zerorot.jsonutil import compute_diff, first_immutable_violation, rejection_hint
 from zerorot.models import (
@@ -22,6 +22,13 @@ from zerorot.models import (
 )
 from zerorot.store import ZeroRotStore
 from zerorot.tokens import estimate_messages_tokens, estimate_text_tokens, payload_char_count
+
+
+if TYPE_CHECKING:
+    from langchain.tools import StructuredTool as _StructuredTool
+else:
+    # Keep get_type_hints usable without importing the optional LangChain extra.
+    _StructuredTool = Any
 
 
 Executor = Callable[[List[Dict[str, str]]], str]
@@ -82,7 +89,7 @@ class ZeroRotAdapter:
         vault_path: Optional[str] = None,
         max_scratchpad_bytes: Optional[int] = None,
         max_scratchpad_tokens: Optional[int] = None,
-    ):
+    ) -> None:
         self.session_id = session_id
         self.data_dir = os.path.abspath(data_dir or default_data_dir())
         self.store = ZeroRotStore(self.data_dir)
@@ -443,7 +450,7 @@ class ZeroRotAdapter:
         # Assemble the bounded payload (ignores the chat_history entirely)
         return self.assemble_with_receipt(system_persona, new_user_delta)
 
-    def get_langchain_tool(self):
+    def get_langchain_tool(self) -> _StructuredTool | str:
         try:
             from langchain.tools import StructuredTool
             from pydantic import BaseModel, Field
@@ -465,7 +472,7 @@ class ZeroRotAdapter:
         except ImportError:
             return "LangChain is not installed locally."
 
-    def get_crewai_tool(self):
+    def get_crewai_tool(self) -> _StructuredTool | str:
         return self.get_langchain_tool()
 
 
